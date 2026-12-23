@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+/* Colours come from the bahi khata: red cloth cover, white thread, ruled pages. */
+@theme {
+  --font-sans: "Mukta", system-ui, sans-serif;
+  --color-cloth: #8c1d2b;
+  --color-cloth-dark: #721522;
+  --color-ink: #1d2433;
+  --color-muted: #556070;
+  --color-desk: #e8edf2;
+  --color-rule: #cfdae5;
+  --color-paid: #17694a;
+  --color-amber: #a65a00;
+}
+
+@layer base {
+  body { @apply bg-desk text-ink antialiased; }
+  h1, h2 { text-wrap: balance; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  :focus-visible { outline: 3px solid #2f6fb5; outline-offset: 2px; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded border border-transparent px-4 font-medium whitespace-nowrap disabled:opacity-60; }
+  .btn-main { @apply bg-ink text-white hover:bg-black; }
+  .btn-line { @apply border-ink/30 bg-white hover:border-ink; }
+  .btn-text { @apply inline-flex min-h-9 items-center font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-ink; }
+  .input { @apply block min-h-11 w-full rounded border border-ink/35 bg-white px-3 text-base; }
+  .sheet { @apply relative border border-rule bg-white; }
+
+  /* The one flourish: white running stitch along the edge of the cloth. */
+  .stitch-b { border-bottom: 2px dashed rgb(255 255 255 / 0.55); }
+
+  .ledger { @apply w-full border-collapse text-left; }
+  .ledger th { @apply border-b-2 border-ink/70 px-3 py-2 font-medium text-muted; }
+  .ledger td { @apply border-b border-rule px-3 py-2.5 align-top; }
+  /* Keeps a 36px tap area without pushing the text below its row. */
+  .ledger .btn-text { @apply -my-1.5; }
+  .ledger .num { @apply text-right whitespace-nowrap tabular-nums; }
+  /* Double red margin rule, as printed in account books. */
+  .ledger .margin-rule { border-left: 4px double var(--color-cloth); }
+}
+
+dialog { margin: auto; }
+dialog::backdrop { background: rgb(29 36 51 / 0.55); }

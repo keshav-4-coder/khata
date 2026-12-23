@@ -1,0 +1,147 @@
+// Money is stored as whole paisa and quantities as thousandths of a unit,
+// so every calculation uses integers and nothing is lost to rounding.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EntryType {
+  CREDIT // the customer took goods or cash and owes more
+  PAYMENT // the customer paid and owes less
+}
+
+model Shop {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String?
+  createdAt DateTime @default(now())
+
+  users     User[]
+  customers Customer[]
+  products  Product[]
+  sales     Sale[]
+  entries   LedgerEntry[]
+}
+
+model User {
+  id           String    @id @default(cuid())
+  shopId       String
+  name         String
+  email        String    @unique
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  shop         Shop      @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  sessions     Session[]
+}
+
+model Session {
+  // SHA-256 of the cookie token, so a leaked table cannot be used to sign in.
+  tokenHash String   @id
+  userId    String
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model FailedLogin {
+  id        String   @id @default(cuid())
+  email     String
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+model Customer {
+  id          String   @id @default(cuid())
+  shopId      String
+  name        String
+  phone       String?
+  address     String?
+  creditLimit Int? // paisa; null means no limit
+  createdAt   DateTime @default(now())
+
+  shop    Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  sales   Sale[]
+  entries LedgerEntry[]
+
+  @@unique([shopId, phone])
+  @@index([shopId, name])
+}
+
+model Product {
+  id         String  @id @default(cuid())
+  shopId     String
+  name       String
+  unit       String // kg, packet, litre...
+  price      Int // paisa per unit
+  stockMilli Int     @default(0)
+  lowMilli   Int     @default(0) // warn at or below this level
+  active     Boolean @default(true)
+
+  shop  Shop       @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  items SaleItem[]
+
+  @@unique([shopId, name])
+}
+
+model Sale {
+  id         String    @id @default(cuid())
+  shopId     String
+  customerId String?
+  total      Int
+  paid       Int
+  // Sent by the browser once per sale; a retry cannot record it twice.
+  requestId  String
+  createdAt  DateTime  @default(now())
+  voidedAt   DateTime?
+
+  shop     Shop          @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer Customer?     @relation(fields: [customerId], references: [id])
+  items    SaleItem[]
+  entries  LedgerEntry[]
+
+  @@unique([shopId, requestId])
+  @@index([shopId, createdAt])
+}
+
+model SaleItem {
+  id        String  @id @default(cuid())
+  saleId    String
+  productId String
+  name      String // name, unit and price as they were at the time of sale
+  unit      String
+  price     Int
+  qtyMilli  Int
+  lineTotal Int
+  sale      Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@index([saleId])
+}
+
+// Entries are never edited or deleted. A mistake is voided and stays visible.
+model LedgerEntry {
+  id         String    @id @default(cuid())
+  shopId     String
+  customerId String
+  saleId     String?
+  type       EntryType
+  amount     Int
+  note       String?
+  requestId  String
+  createdAt  DateTime  @default(now())
+  voidedAt   DateTime?
+
+  shop     Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  customer Customer @relation(fields: [customerId], references: [id])
+  sale     Sale?    @relation(fields: [saleId], references: [id])
+
+  @@unique([shopId, requestId])
+  @@index([shopId, customerId, createdAt])
+}

@@ -1,0 +1,13 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: khata
+      POSTGRES_PASSWORD: khata
+      POSTGRES_DB: khata
+    ports: ["5432:5432"]
+    volumes:
+      - khata-data:/var/lib/postgresql/data
+      - ./prisma/docker-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+volumes:
+  khata-data:
