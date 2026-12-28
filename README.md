@@ -20,6 +20,7 @@ Many neighbourhood shops sell on credit and track it in a paper notebook. Pages 
 - Daily reports and a CSV export
 - Separate, private data for every shop
 - Layouts for phone and desktop
+- Optional live demo, where each visitor gets a separate sample shop for a day
 
 ## Built with
 
@@ -49,6 +50,16 @@ npm test
 
 The tests use a real PostgreSQL database, because the locking they check cannot be tested with a mock. They erase `khata_test` each time.
 
+## Put it online
+
+Vercel and Neon both have free plans that are enough for a demo.
+
+1. [Import this repository](https://vercel.com/new/import?s=https://github.com/keshav-4-coder/khata) into Vercel. Add the environment variable `DEMO_MODE` with the value `1`, then deploy. This first build stops with "No database yet".
+2. In the Vercel project, open **Storage**, create a **Neon** database and connect it to the project.
+3. Open **Deployments** and redeploy. The build creates the tables by itself.
+
+With `DEMO_MODE` set to `1`, the sign-in page offers "Try the demo shop". Leave it out for a real shop. Do not run `db:seed` on a live site, because its password is published above.
+
 ## How it is organised
 
 ```
@@ -73,6 +84,8 @@ A write goes: form, API route (login and origin check, Zod validation), function
 **Simultaneous sales are safe.** The customer row is locked (`SELECT ... FOR UPDATE`) while the credit limit is checked. Stock is reduced only if enough remains, in the same SQL statement.
 
 **Retries are safe.** Each sale or ledger entry carries a request ID with a unique constraint, so pressing Save twice on a slow connection records it once.
+
+**Demo visitors are kept apart.** Each one gets a new shop with a password nobody can enter. Demo shops are deleted after a day, and at most 60 are made per hour.
 
 **Security.** Passwords are hashed with bcrypt. Session tokens are stored as hashes and can be revoked. Repeated failed logins are paused for 15 minutes. Every query is limited to the signed-in shop.
 
