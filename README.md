@@ -2,6 +2,8 @@
 
 A digital credit ledger (udhaar khata) for small shops in Nepal.
 
+**[Try it live](https://khata-theta-gules.vercel.app)**: press “Try the demo shop” for a sample shop of your own.
+
 Many neighbourhood shops sell on credit and track it in a paper notebook. Pages get lost, totals are added by hand, and it is hard to see whose debt is oldest. Khata records sales, credit, payments and stock together, and shows who to remind first.
 
 ![Today screen](docs/today.png)
