@@ -19,6 +19,7 @@ model Shop {
   id        String   @id @default(cuid())
   name      String
   phone     String?
+  demo      Boolean  @default(false) // made for one visitor of the live demo, deleted after a day
   createdAt DateTime @default(now())
 
   users     User[]
@@ -26,6 +27,8 @@ model Shop {
   products  Product[]
   sales     Sale[]
   entries   LedgerEntry[]
+
+  @@index([demo, createdAt])
 }
 
 model User {

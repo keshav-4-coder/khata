@@ -10,6 +10,7 @@ const { createSale, voidSale } = await import("@/server/sales");
 const { addEntry, voidEntry } = await import("@/server/ledger");
 const { register, verifyLogin, createSession, findSession, deleteSession } = await import("@/server/auth");
 const { getDashboard, getDailyReport } = await import("@/server/reports");
+const { createDemoUser } = await import("@/server/demo");
 
 let shopId: string;
 let customerId: string;
@@ -143,4 +144,21 @@ test("login checks the password, locks after repeated failures and can be revoke
 
   for (let i = 0; i < 5; i++) await assert.rejects(verifyLogin({ email, password: "wrong" }), /incorrect/);
   await assert.rejects(verifyLogin({ email, password: "correct horse" }), /Too many/);
+});
+
+test("each demo visitor gets a separate shop, and old demo shops are deleted", async () => {
+  delete process.env.DEMO_MODE;
+  await assert.rejects(createDemoUser(), /not found/);
+  process.env.DEMO_MODE = "1";
+  const [first, second] = [await createDemoUser(), await createDemoUser()];
+  assert.notEqual(first.shopId, second.shopId);
+  const dashboard = await getDashboard(first.shopId);
+  assert.equal(dashboard.debtorCount, 4); // Anita has paid in full; Hari never bought on credit
+  assert.ok(dashboard.soldToday > 0);
+  await assert.rejects(verifyLogin({ email: first.email, password: "" }), /incorrect/);
+
+  await db.shop.update({ where: { id: first.shopId }, data: { createdAt: new Date(Date.now() - 25 * 3_600_000) } });
+  await createDemoUser();
+  assert.equal(await db.shop.count({ where: { id: first.shopId } }), 0);
+  assert.equal(await db.shop.count({ where: { id: { in: [second.shopId, shopId] } } }), 2);
 });

@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { send } from "@/lib/client";
 
-export function AuthForm({ url, submit, children }: { url: string; submit: string; children: ReactNode }) {
+type Props = { url: string; submit: string; look?: "btn-main" | "btn-line"; children: ReactNode };
+
+export function AuthForm({ url, submit, look = "btn-main", children }: Props) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -27,7 +29,7 @@ export function AuthForm({ url, submit, children }: { url: string; submit: strin
     <form method="post" onSubmit={onSubmit} className="space-y-4">
       {children}
       {error && <p role="alert" className="font-medium text-cloth">{error}</p>}
-      <button className="btn btn-main w-full" disabled={saving}>{saving ? "One moment..." : submit}</button>
+      <button className={`btn ${look} w-full`} disabled={saving}>{saving ? "One moment..." : submit}</button>
     </form>
   );
 }

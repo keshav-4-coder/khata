@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthForm } from "@/components/auth-form";
 import { Field } from "@/components/field";
+import { demoEnabled } from "@/server/demo";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -14,6 +15,12 @@ export default function LoginPage() {
         <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       </AuthForm>
       <p className="mt-6">New here? <Link href="/register" className="btn-text">Open your khata</Link></p>
+      {demoEnabled() && (
+        <div className="mt-6 border-t border-rule pt-6">
+          <p className="mb-3 text-muted">Just looking? Get a sample shop with customers, stock and sales. It is yours alone and is deleted after a day.</p>
+          <AuthForm url="/api/auth/demo" submit="Try the demo shop" look="btn-line">{null}</AuthForm>
+        </div>
+      )}
     </>
   );
 }
